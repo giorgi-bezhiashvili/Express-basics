@@ -1,44 +1,53 @@
-const express = require('express')
-const app = express()
+const express = require('express');
+const { connectDB } = require('./config/db');
+const User = require('./models/User');
+const Project = require('./models/Project');
+const Task = require('./models/Task');
+const createCrudRouter = require('./routes/crudRouter');
+const errorHandler = require('./middleware/errorHandler');
 
-const user = {
-    name: 'John Doe',
-    age: 30,
-    email: 'johnathandoeshvili',
-    id: 1,
-}
-const projects = [
-    {
-        name: 'Project 1'
-    },
-    {
-        name: 'Project 2'
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+
+app.use('/users', createCrudRouter(User));
+app.use(
+    '/projects',
+    createCrudRouter(Project, {
+        populate: { path: 'owner', select: 'name email' },
+    })
+);
+app.use(
+    '/tasks',
+    createCrudRouter(Task, {
+        populate: [
+            { path: 'project', select: 'name status' },
+            { path: 'assignee', select: 'name email' },
+        ],
+    })
+);
+
+app.use((req, res) => {
+    res.status(404).json({ message: 'Route not found' });
+});
+
+app.use(errorHandler);
+
+async function startServer() {
+    try {
+        await connectDB();
+        app.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error('Failed to start server:', error.message);
+        process.exit(1);
     }
-]
-app.get("/user",(req,res)=>{
-    res.status(200).send(user)
-})
-app.get("/projects",(req,res)=>{
-    res.status(200).send(projects)
-})
+}
 
-app.post("/user",(req,res)=>{
-    user.push(req.body)
-    res.status(201).send(user)
-})
+if (require.main === module) {
+    startServer();
+}
 
-app.put("/user/:id",(req,res)=>{
-    const id = req.params.id
-    user[id] = req.body
-    res.status(200).send(user)
-})
-
-app.delete("/user/:id",(req,res)=>{
-    const id = req.params.id
-    user.splice(id,1)
-    res.status(200).send(user)
-})
-
-app.listen(3000,()=>{
-    console.log("Server is running on port 3000")
-})
+module.exports = { app, startServer };
