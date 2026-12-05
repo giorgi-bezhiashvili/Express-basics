@@ -4,7 +4,8 @@ const app = express()
 const user = {
     name: 'John Doe',
     age: 30,
-    email: 'johnathandoeshvili'
+    email: 'johnathandoeshvili',
+    id: 1,
 }
 const projects = [
     {
@@ -24,6 +25,18 @@ app.get("/projects",(req,res)=>{
 app.post("/user",(req,res)=>{
     user.push(req.body)
     res.status(201).send(user)
+})
+
+app.put("/user/:id",(req,res)=>{
+    const id = req.params.id
+    user[id] = req.body
+    res.status(200).send(user)
+})
+
+app.delete("/user/:id",(req,res)=>{
+    const id = req.params.id
+    user.splice(id,1)
+    res.status(200).send(user)
 })
 
 app.listen(3000,()=>{
