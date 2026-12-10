@@ -1,14 +1,24 @@
 const express = require('express');
-const { connectDB } = require('./config/db');
+const cors = require('cors');
+const { connectDB, loadEnvFile } = require('./config/db');
 const User = require('./models/User');
 const Project = require('./models/Project');
 const Task = require('./models/Task');
 const createCrudRouter = require('./routes/crudRouter');
 const errorHandler = require('./middleware/errorHandler');
 
+loadEnvFile();
+
 const app = express();
 const PORT = process.env.PORT || 3000;
+const allowedOrigins = (
+    process.env.FRONTEND_URL || 'http://localhost:5173,http://127.0.0.1:5173'
+)
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 app.use('/users', createCrudRouter(User));
